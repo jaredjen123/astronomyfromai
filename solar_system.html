@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar System</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            overflow: auto;
+            font-family: Arial, sans-serif;
+        }
+
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #solar-system {
+            position: relative;
+            width: 2000px;
+            height: 2000px;
+        }
+
+        .sun {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: radial-gradient(circle, #FDB813, #FF8C00);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 30px #FDB813;
+            z-index: 100;
+        }
+
+        .orbit {
+            position: absolute;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .planet {
+            position: absolute;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .planet-name {
+            position: absolute;
+            color: white;
+            font-size: 10px;
+            white-space: nowrap;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* Planet colors and sizes */
+        .mercury { width: 6px; height: 6px; background: #8C7853; }
+        .venus { width: 10px; height: 10px; background: #FFC649; }
+        .earth { width: 10px; height: 10px; background: #4A90E2; }
+        .mars { width: 8px; height: 8px; background: #E27B58; }
+        .jupiter { width: 24px; height: 24px; background: #C88B3A; }
+        .saturn { width: 20px; height: 20px; background: #FAD5A5; }
+        .uranus { width: 16px; height: 16px; background: #4FD0E7; }
+        .neptune { width: 16px; height: 16px; background: #4166F5; }
+        .pluto { width: 5px; height: 5px; background: #A0826D; }
+
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <div>Solar System - Distances scaled in AU</div>
+        <div style="font-size: 11px; margin-top: 5px; opacity: 0.7;">1 AU = Earth-Sun distance</div>
+    </div>
+
+    <div id="container">
+        <div id="solar-system">
+            <div class="sun"></div>
+        </div>
+    </div>
+
+    <script>
+        // Planet data: [name, distance in AU, orbital period in Earth days, className]
+        const planets = [
+            { name: 'Mercury', distance: 0.39, period: 88, class: 'mercury' },
+            { name: 'Venus', distance: 0.72, period: 225, class: 'venus' },
+            { name: 'Earth', distance: 1.0, period: 365, class: 'earth' },
+            { name: 'Mars', distance: 1.52, period: 687, class: 'mars' },
+            { name: 'Jupiter', distance: 5.2, period: 4333, class: 'jupiter' },
+            { name: 'Saturn', distance: 9.54, period: 10759, class: 'saturn' },
+            { name: 'Uranus', distance: 19.2, period: 30687, class: 'uranus' },
+            { name: 'Neptune', distance: 30.06, period: 60190, class: 'neptune' },
+            { name: 'Pluto', distance: 39.5, period: 90560, class: 'pluto' }
+        ];
+
+        const solarSystem = document.getElementById('solar-system');
+        const AU_SCALE = 15; // pixels per AU
+
+        // Create orbits and planets
+        planets.forEach(planet => {
+            const orbitRadius = planet.distance * AU_SCALE;
+
+            // Create orbit ring
+            const orbit = document.createElement('div');
+            orbit.className = 'orbit';
+            orbit.style.width = orbitRadius * 2 + 'px';
+            orbit.style.height = orbitRadius * 2 + 'px';
+            solarSystem.appendChild(orbit);
+
+            // Create planet container
+            const planetEl = document.createElement('div');
+            planetEl.className = `planet ${planet.class}`;
+            planetEl.style.left = orbitRadius + 'px';
+            planetEl.id = planet.name.toLowerCase();
+
+            // Add planet name
+            const nameEl = document.createElement('div');
+            nameEl.className = 'planet-name';
+            nameEl.textContent = planet.name;
+            planetEl.appendChild(nameEl);
+
+            orbit.appendChild(planetEl);
+
+            // Store animation data
+            planetEl.dataset.period = planet.period;
+            planetEl.dataset.angle = Math.random() * Math.PI * 2; // Random starting position
+            planetEl.dataset.orbitRadius = orbitRadius;
+        });
+
+        // Animation loop
+        let lastTime = Date.now();
+        const TIME_SCALE = 50; // Speed up time for visible motion
+
+        function animate() {
+            const currentTime = Date.now();
+            const deltaTime = (currentTime - lastTime) / 1000; // seconds
+            lastTime = currentTime;
+
+            document.querySelectorAll('.planet').forEach(planet => {
+                const period = parseFloat(planet.dataset.period);
+                const orbitRadius = parseFloat(planet.dataset.orbitRadius);
+                let angle = parseFloat(planet.dataset.angle);
+
+                // Update angle based on orbital period
+                const angularSpeed = (2 * Math.PI) / period; // radians per day
+                angle += angularSpeed * deltaTime * TIME_SCALE;
+                planet.dataset.angle = angle;
+
+                // Calculate position
+                const x = Math.cos(angle) * orbitRadius;
+                const y = Math.sin(angle) * orbitRadius;
+
+                planet.style.left = (orbitRadius + x) + 'px';
+                planet.style.top = '50%';
+                planet.style.transform = `translate(-50%, -50%) translateY(${y}px)`;
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>

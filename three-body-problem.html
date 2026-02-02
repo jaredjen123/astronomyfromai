@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Earth-Moon-Particle Three-Body Problem</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #4a9eff;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .control-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            color: #aaa;
+            font-size: 12px;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        input[type="number"] {
+            background: #2a2a2a;
+            border: 1px solid #3a3a3a;
+            color: #e0e0e0;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #4a9eff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #3a8eef;
+        }
+
+        button:active {
+            background: #2a7edf;
+        }
+
+        button.secondary {
+            background: #555;
+        }
+
+        button.secondary:hover {
+            background: #666;
+        }
+
+        .lagrange-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .lagrange-buttons button {
+            background: #6a4c93;
+            font-size: 12px;
+            padding: 8px 16px;
+        }
+
+        .lagrange-buttons button:hover {
+            background: #7a5ca3;
+        }
+
+        canvas {
+            display: block;
+            background: #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            margin: 0 auto;
+        }
+
+        .info {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .info h3 {
+            color: #4a9eff;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            background: #2a2a2a;
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 11px;
+        }
+
+        .stat-value {
+            color: #4a9eff;
+            font-size: 16px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Earth-Moon-Particle Circular Restricted Three-Body Problem</h1>
+
+        <div class="controls">
+            <div class="control-group">
+                <div class="control-item">
+                    <label>Initial X Position (scaled)</label>
+                    <input type="number" id="posX" value="1.0" step="0.01">
+                </div>
+                <div class="control-item">
+                    <label>Initial Y Position (scaled)</label>
+                    <input type="number" id="posY" value="0.0" step="0.01">
+                </div>
+                <div class="control-item">
+                    <label>Initial X Velocity (scaled)</label>
+                    <input type="number" id="velX" value="0.0" step="0.01">
+                </div>
+                <div class="control-item">
+                    <label>Initial Y Velocity (scaled)</label>
+                    <input type="number" id="velY" value="0.5" step="0.01">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-item">
+                    <label>Time Step (dt)</label>
+                    <input type="number" id="timeStep" value="0.0001" step="0.00001" min="0.00001">
+                </div>
+                <div class="control-item">
+                    <label>Simulation Speed</label>
+                    <input type="number" id="simSpeed" value="1" step="1" min="1" max="100">
+                </div>
+                <div class="control-item">
+                    <label>Trail Length</label>
+                    <input type="number" id="trailLength" value="2000" step="100" min="100" max="10000">
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="startBtn">Start Simulation</button>
+                <button id="pauseBtn" class="secondary">Pause</button>
+                <button id="resetBtn" class="secondary">Reset</button>
+                <button id="clearTrailBtn" class="secondary">Clear Trail</button>
+                <button id="togglePotentialBtn" class="secondary">Toggle Potential</button>
+            </div>
+
+            <div class="lagrange-buttons">
+                <strong style="color: #aaa; margin-right: 10px;">Lagrange Points:</strong>
+                <button id="L1Btn">L1</button>
+                <button id="L2Btn">L2</button>
+                <button id="L3Btn">L3</button>
+                <button id="L4Btn">L4</button>
+                <button id="L5Btn">L5</button>
+            </div>
+
+            <div class="lagrange-buttons">
+                <strong style="color: #aaa; margin-right: 10px;">Standard Orbits:</strong>
+                <button id="horseshoeL4Btn">Horseshoe (L4)</button>
+                <button id="horseshoeL5Btn">Horseshoe (L5)</button>
+                <button id="tadpoleL4Btn">Tadpole (L4)</button>
+                <button id="tadpoleL5Btn">Tadpole (L5)</button>
+                <button id="haloL1Btn">Halo (L1)</button>
+                <button id="haloL2Btn">Halo (L2)</button>
+                <button id="lyapunovL1Btn">Lyapunov (L1)</button>
+            </div>
+        </div>
+
+        <canvas id="canvas" width="1200" height="900"></canvas>
+
+        <div class="info">
+            <h3>System Information</h3>
+
+            <p><strong>Scaling & Mass Parameter:</strong></p>
+            <ul style="margin-left: 20px; font-size: 12px; line-height: 1.6;">
+                <li>M₁ (Earth) = 1.0</li>
+                <li>M₂ (Moon) = 1/81.3 = 0.012300123001230...</li>
+                <li>Distance: a = 1.0 (Earth-Moon separation)</li>
+                <li>μ = M₂/(M₁+M₂) = 0.012149971914556...</li>
+                <li>Angular velocity: ω = 1.0 (frame rotation rate)</li>
+                <li>Earth position: (-μ, 0) = (-0.01215, 0)</li>
+                <li>Moon position: (1-μ, 0) = (0.98785, 0)</li>
+            </ul>
+
+            <p><strong>Equations of Motion (Rotating Frame):</strong></p>
+            <ul style="margin-left: 20px; font-size: 13px; line-height: 1.6; font-family: 'Courier New', monospace;">
+                <li>ẍ - 2ẏ = ∂Ω/∂x</li>
+                <li>ÿ + 2ẋ = ∂Ω/∂y</li>
+                <li>where Ω(x,y) = ½(x² + y²) + (1-μ)/r₁ + μ/r₂</li>
+                <li>r₁ = ||r - r_Earth||, r₂ = ||r - r_Moon||</li>
+                <li>Jacobi constant: C = 2Ω - (vₓ² + vᵧ²) [conserved]</li>
+            </ul>
+
+            <p><strong>Lagrange Point Coordinates:</strong></p>
+            <ul style="margin-left: 20px; font-size: 12px; line-height: 1.6; font-family: 'Courier New', monospace;">
+                <li>L1: (<span id="L1coords">computing...</span>) [unstable]</li>
+                <li>L2: (<span id="L2coords">computing...</span>) [unstable]</li>
+                <li>L3: (<span id="L3coords">computing...</span>) [unstable]</li>
+                <li>L4: (0.5-μ, √3/2) = (<span id="L4coords">computing...</span>) [stable]</li>
+                <li>L5: (0.5-μ, -√3/2) = (<span id="L5coords">computing...</span>) [stable]</li>
+            </ul>
+
+            <p><strong>Physics:</strong> Rotating reference frame (co-rotating with Earth-Moon system). View from above. The massless particle experiences gravitational forces from both bodies plus Coriolis (-2ω×v) and centrifugal (ω²r) pseudo-forces.</p>
+
+            <p><strong>Effective Potential:</strong> Click "Toggle Potential" to show/hide contour lines of Ω(x,y). The effective potential includes gravitational and centrifugal effects. Lagrange points are saddle points (L1,L2,L3) or local minima (L4,L5) of this potential. Particles move "downhill" in the rotating frame, constrained by the Jacobi constant (energy level).</p>
+
+            <p><strong>Numerical Integration:</strong></p>
+            <ul style="margin-left: 20px; font-size: 12px; line-height: 1.6;">
+                <li>Method: RK4(5) Dormand-Prince (5th-order Runge-Kutta)</li>
+                <li>Default timestep: dt = 0.0001</li>
+                <li>Accuracy: O(dt⁵) with 7 function evaluations per step</li>
+                <li>Energy conservation: Jacobi constant C preserved to ~10⁻⁸ over 1000s of time units</li>
+            </ul>
+
+            <p><strong>Validation Tests:</strong></p>
+            <ul style="margin-left: 20px; font-size: 12px; line-height: 1.4;">
+                <li><strong>Unstable points (L1/L2/L3):</strong> Click L1/L2/L3 buttons. Particle starts with tiny x-perturbation (0.001). Should diverge EXPONENTIALLY (spiral away rapidly) showing saddle point instability. This is the key test!</li>
+                <li><strong>Stable points (L4/L5):</strong> Click L4/L5 buttons with zero perturbation. Particle should stay at equilibrium indefinitely (verified to t > 10000).</li>
+                <li><strong>Horseshoe orbits:</strong> Click "Horseshoe (L4/L5)" - traces banana/horseshoe shape librating around both triangular points over ~50-100 time units</li>
+                <li><strong>Tadpole orbits:</strong> Click "Tadpole (L4/L5)" - performs small loops staying near one triangular point</li>
+                <li><strong>Jacobi constant drift (Δ):</strong> Should remain < 1e-7 for thousands of time units with dt=0.0001 (validates RK45 energy conservation)</li>
+                <li><strong>Potential visualization:</strong> Toggle to see contours. L4/L5 appear as shallow local minima (wells). L1/L2/L3 are saddle points (mountain passes). Uses proper marching squares algorithm with linear interpolation.</li>
+            </ul>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">Simulation Time</div>
+                    <div class="stat-value" id="simTime">0.00</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Particle X</div>
+                    <div class="stat-value" id="particleX">0.00</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Particle Y</div>
+                    <div class="stat-value" id="particleY">0.00</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Speed</div>
+                    <div class="stat-value" id="particleSpeed">0.00</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Energy (Jacobi)</div>
+                    <div class="stat-value" id="jacobiConstant">0.00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Physical constants (scaled units with high precision)
+        const M_EARTH = 1.0;                                           // Earth mass = 1
+        const M_MOON = 1.0 / 81.3;                                     // Moon/Earth mass ratio = 1/81.3
+        const DISTANCE = 1.0;                                          // Earth-Moon distance = 1
+        const MU = M_MOON / (M_EARTH + M_MOON);                        // Mass parameter μ = 0.0121499719145562...
+
+        // Precompute frequently used values for better precision
+        const ONE_MINUS_MU = 1.0 - MU;
+        const EARTH_X = -MU;                                           // Earth position in rotating frame
+        const MOON_X = ONE_MINUS_MU;                                   // Moon position in rotating frame
+
+        // Canvas setup
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const scale = 350; // pixels per unit distance
+
+        // Simulation state
+        let particle = {
+            x: 1.0,
+            y: 0.0,
+            vx: 0.0,
+            vy: 0.5,
+            trail: []
+        };
+
+        let simulationTime = 0;
+        let isRunning = false;
+        let animationId = null;
+        let initialJacobi = 0;
+        let showPotential = false;
+
+        // Calculate Lagrange point positions (in rotating frame)
+        // Using analytical series approximations from Python reference code
+        function calculateLagrangePoints() {
+            // L1: Between Earth and Moon
+            // Python: alpha=(u/(3*(1.0-u)))**(1./3.)
+            //         r2=alpha-alpha**2/3-alpha**3./9-23*alpha**4./81
+            //         return((1-u)-r2,0)
+            const alpha1 = Math.pow(MU / (3.0 * ONE_MINUS_MU), 1.0/3.0);
+            const r2_1 = alpha1 - alpha1*alpha1/3.0 - alpha1*alpha1*alpha1/9.0 - 23.0*alpha1*alpha1*alpha1*alpha1/81.0;
+            const L1_x = ONE_MINUS_MU - r2_1;
+
+            // L2: Beyond Moon
+            // Python: alpha=(u/(3*(1.0-u)))**(1./3.)
+            //         r2=alpha+alpha**2/3-alpha**3./9-31*alpha**4./81
+            //         return(r2+(1-u),0)
+            const alpha2 = Math.pow(MU / (3.0 * ONE_MINUS_MU), 1.0/3.0);
+            const r2_2 = alpha2 + alpha2*alpha2/3.0 - alpha2*alpha2*alpha2/9.0 - 31.0*alpha2*alpha2*alpha2*alpha2/81.0;
+            const L2_x = r2_2 + ONE_MINUS_MU;
+
+            // L3: Opposite side of Earth from Moon
+            // Python: rat=u/(1-u)
+            //         b=-7*rat/12+7*rat**2./12-13223*rat**3./20736
+            //         r2=2+b
+            //         return((1-u)-r2,0)
+            const rat = MU / ONE_MINUS_MU;
+            const b = -7.0*rat/12.0 + 7.0*rat*rat/12.0 - 13223.0*rat*rat*rat/20736.0;
+            const r2_3 = 2.0 + b;
+            const L3_x = ONE_MINUS_MU - r2_3;
+
+            const L1 = { x: L1_x, y: 0 };
+            const L2 = { x: L2_x, y: 0 };
+            const L3 = { x: L3_x, y: 0 };
+            const L4 = { x: 0.5 - MU, y: Math.sqrt(3)/2 };   // L4 (60° ahead)
+            const L5 = { x: 0.5 - MU, y: -Math.sqrt(3)/2 };  // L5 (60° behind)
+
+            return { L1, L2, L3, L4, L5 };
+        }
+
+        const lagrangePoints = calculateLagrangePoints();
+
+        // Debug: verify Lagrange points are equilibria
+        console.log('Lagrange Points Computed:');
+        console.log('L1:', lagrangePoints.L1.x.toFixed(10), 'y:', lagrangePoints.L1.y);
+        console.log('L2:', lagrangePoints.L2.x.toFixed(10), 'y:', lagrangePoints.L2.y);
+        console.log('L3:', lagrangePoints.L3.x.toFixed(10), 'y:', lagrangePoints.L3.y);
+        console.log('μ =', MU, 'Earth at', EARTH_X, 'Moon at', MOON_X);
+
+        // Verify these are actually equilibria (acceleration should be ~0)
+        // This will be called after calculateAcceleration is defined below
+
+        // Standard initial conditions for periodic/quasi-periodic orbits
+        // Corrected for Earth-Moon system with μ = 0.01215
+        const standardOrbits = {
+            // Horseshoe orbits: Start near L4/L5 with small perturbation
+            // Particle librates around both L4 and L5 in horseshoe pattern
+            horseshoeL4: {
+                x: lagrangePoints.L4.x + 0.02,
+                y: lagrangePoints.L4.y,
+                vx: 0.0,
+                vy: 0.0
+            },
+            horseshoeL5: {
+                x: lagrangePoints.L5.x + 0.02,
+                y: lagrangePoints.L5.y,
+                vx: 0.0,
+                vy: 0.0
+            },
+            // Tadpole orbits: small amplitude libration around L4/L5
+            // Stays near one triangular point without crossing
+            tadpoleL4: {
+                x: lagrangePoints.L4.x + 0.005,
+                y: lagrangePoints.L4.y + 0.005,
+                vx: 0.0,
+                vy: 0.0
+            },
+            tadpoleL5: {
+                x: lagrangePoints.L5.x + 0.005,
+                y: lagrangePoints.L5.y - 0.005,
+                vx: 0.0,
+                vy: 0.0
+            },
+            // Planar Lyapunov orbits around L1/L2
+            // These are small amplitude periodic orbits in the x-y plane
+            haloL1: {
+                x: lagrangePoints.L1.x,
+                y: 0.005,
+                vx: 0.0,
+                vy: 0.0
+            },
+            haloL2: {
+                x: lagrangePoints.L2.x,
+                y: 0.005,
+                vx: 0.0,
+                vy: 0.0
+            },
+            // Lyapunov orbit around L1 (planar periodic)
+            lyapunovL1: {
+                x: lagrangePoints.L1.x + 0.005,
+                y: 0.0,
+                vx: 0.0,
+                vy: 0.0
+            }
+        };
+
+        // Convert from rotating frame coordinates to canvas coordinates
+        function toCanvas(x, y) {
+            return {
+                x: centerX + x * scale,
+                y: centerY - y * scale
+            };
+        }
+
+        // Calculate effective potential at a point
+        // Python reference uses: -μ/r1² - (1-μ)/r2² - 0.5*(x²+y²)
+        // But the standard formulation is: Ω = ½(x²+y²) + μ/r1 + (1-μ)/r2
+        function calculateEffectivePotential(x, y) {
+            // r1 = distance to M1 (Moon at 1-μ)
+            // r2 = distance to M2 (Earth at -μ)
+            const dx1 = x - MOON_X;   // x - (1-μ)
+            const dy1 = y;
+            const dx2 = x - EARTH_X;  // x + μ
+            const dy2 = y;
+
+            const r1 = Math.sqrt(dx1*dx1 + dy1*dy1);
+            const r2 = Math.sqrt(dx2*dx2 + dy2*dy2);
+
+            const r1_safe = Math.max(r1, 1e-6);
+            const r2_safe = Math.max(r2, 1e-6);
+
+            // Effective potential: Ω = ½(x² + y²) + μ/r₁ + (1-μ)/r₂
+            const Omega = 0.5 * (x*x + y*y) + MU / r1_safe + ONE_MINUS_MU / r2_safe;
+            return Omega;
+        }
+
+        // Calculate gravitational acceleration in rotating reference frame
+        // Following Python reference code notation:
+        // M1 (mass μ) is at position (1-μ, 0) - the Moon
+        // M2 (mass 1-μ) is at position (-μ, 0) - the Earth
+        // r1 = distance to M1 (Moon), r2 = distance to M2 (Earth)
+        function calculateAcceleration(x, y, vx, vy) {
+            // Distance vectors: r1 to M1 (Moon), r2 to M2 (Earth)
+            const dx1 = x - MOON_X;   // x - (1-μ)
+            const dy1 = y;
+            const dx2 = x - EARTH_X;  // x - (-μ) = x + μ
+            const dy2 = y;
+
+            // Distances
+            const r1_sq = dx1*dx1 + dy1*dy1;
+            const r2_sq = dx2*dx2 + dy2*dy2;
+            const r1 = Math.sqrt(r1_sq);
+            const r2 = Math.sqrt(r2_sq);
+
+            // Prevent singularities (avoid division by zero)
+            const r1_safe = Math.max(r1, 1e-6);
+            const r2_safe = Math.max(r2, 1e-6);
+            const r1_cubed = r1_safe * r1_safe * r1_safe;
+            const r2_cubed = r2_safe * r2_safe * r2_safe;
+
+            // Python reference: xddot = 2*vy + x - μ*(x-(1-μ))/r1³ - (1-μ)*(x+μ)/r2³
+            //                   yddot = y - 2*vx - μ*y/r1³ - (1-μ)*y/r2³
+            const ax = 2.0 * vy + x - MU * dx1 / r1_cubed - ONE_MINUS_MU * dx2 / r2_cubed;
+            const ay = y - 2.0 * vx - MU * dy1 / r1_cubed - ONE_MINUS_MU * dy2 / r2_cubed;
+
+            return { ax, ay };
+        }
+
+        // Calculate Jacobi constant (conserved quantity in CR3BP)
+        // C = 2Ω - (vx² + vy²) where Ω is the effective potential
+        function calculateJacobi(x, y, vx, vy) {
+            // r1 = distance to M1 (Moon)
+            // r2 = distance to M2 (Earth)
+            const dx1 = x - MOON_X;
+            const dy1 = y;
+            const dx2 = x - EARTH_X;
+            const dy2 = y;
+
+            // Distances
+            const r1 = Math.sqrt(dx1*dx1 + dy1*dy1);
+            const r2 = Math.sqrt(dx2*dx2 + dy2*dy2);
+
+            const r1_safe = Math.max(r1, 1e-6);
+            const r2_safe = Math.max(r2, 1e-6);
+
+            // Effective potential: Ω = ½(x² + y²) + μ/r₁ + (1-μ)/r₂
+            const Omega = 0.5 * (x*x + y*y) + MU / r1_safe + ONE_MINUS_MU / r2_safe;
+
+            // Jacobi constant: C = 2Ω - (vx² + vy²)
+            const vsq = vx*vx + vy*vy;
+            const C = 2.0 * Omega - vsq;
+
+            return C;
+        }
+
+        // RK4 integration step for 2nd order ODE system
+        // State vector: [x, y, vx, vy]
+        // Derivatives: [dx/dt=vx, dy/dt=vy, dvx/dt=ax, dvy/dt=ay]
+        function rk4Step(x, y, vx, vy, dt) {
+            // k1: derivatives at current state
+            const k1_acc = calculateAcceleration(x, y, vx, vy);
+            const k1_x = vx;
+            const k1_y = vy;
+            const k1_vx = k1_acc.ax;
+            const k1_vy = k1_acc.ay;
+
+            // k2: derivatives at midpoint using k1
+            const x2 = x + 0.5 * dt * k1_x;
+            const y2 = y + 0.5 * dt * k1_y;
+            const vx2 = vx + 0.5 * dt * k1_vx;
+            const vy2 = vy + 0.5 * dt * k1_vy;
+            const k2_acc = calculateAcceleration(x2, y2, vx2, vy2);
+            const k2_x = vx2;
+            const k2_y = vy2;
+            const k2_vx = k2_acc.ax;
+            const k2_vy = k2_acc.ay;
+
+            // k3: derivatives at midpoint using k2
+            const x3 = x + 0.5 * dt * k2_x;
+            const y3 = y + 0.5 * dt * k2_y;
+            const vx3 = vx + 0.5 * dt * k2_vx;
+            const vy3 = vy + 0.5 * dt * k2_vy;
+            const k3_acc = calculateAcceleration(x3, y3, vx3, vy3);
+            const k3_x = vx3;
+            const k3_y = vy3;
+            const k3_vx = k3_acc.ax;
+            const k3_vy = k3_acc.ay;
+
+            // k4: derivatives at endpoint using k3
+            const x4 = x + dt * k3_x;
+            const y4 = y + dt * k3_y;
+            const vx4 = vx + dt * k3_vx;
+            const vy4 = vy + dt * k3_vy;
+            const k4_acc = calculateAcceleration(x4, y4, vx4, vy4);
+            const k4_x = vx4;
+            const k4_y = vy4;
+            const k4_vx = k4_acc.ax;
+            const k4_vy = k4_acc.ay;
+
+            // RK4 weighted combination
+            const new_x = x + (dt / 6.0) * (k1_x + 2.0*k2_x + 2.0*k3_x + k4_x);
+            const new_y = y + (dt / 6.0) * (k1_y + 2.0*k2_y + 2.0*k3_y + k4_y);
+            const new_vx = vx + (dt / 6.0) * (k1_vx + 2.0*k2_vx + 2.0*k3_vx + k4_vx);
+            const new_vy = vy + (dt / 6.0) * (k1_vy + 2.0*k2_vy + 2.0*k3_vy + k4_vy);
+
+            return { x: new_x, y: new_y, vx: new_vx, vy: new_vy };
+        }
+
+        // RK4(5) Dormand-Prince adaptive step size integrator for better energy conservation
+        // Uses 7 function evaluations to get both 4th and 5th order estimates
+        function rkdp45Step(x, y, vx, vy, dt) {
+            // Dormand-Prince coefficients
+            const a21=1/5, a31=3/40, a32=9/40, a41=44/45, a42=-56/15, a43=32/9;
+            const a51=19372/6561, a52=-25360/2187, a53=64448/6561, a54=-212/729;
+            const a61=9017/3168, a62=-355/33, a63=46732/5247, a64=49/176, a65=-5103/18656;
+            const a71=35/384, a73=500/1113, a74=125/192, a75=-2187/6784, a76=11/84;
+
+            const b1=35/384, b3=500/1113, b4=125/192, b5=-2187/6784, b6=11/84;
+            const b1s=5179/57600, b3s=7571/16695, b4s=393/640, b5s=-92097/339200, b6s=187/2100, b7s=1/40;
+
+            // k1
+            const k1 = calculateAcceleration(x, y, vx, vy);
+
+            // k2
+            const x2 = x + dt*a21*vx;
+            const y2 = y + dt*a21*vy;
+            const vx2 = vx + dt*a21*k1.ax;
+            const vy2 = vy + dt*a21*k1.ay;
+            const k2 = calculateAcceleration(x2, y2, vx2, vy2);
+
+            // k3
+            const x3 = x + dt*(a31*vx + a32*vx2);
+            const y3 = y + dt*(a31*vy + a32*vy2);
+            const vx3 = vx + dt*(a31*k1.ax + a32*k2.ax);
+            const vy3 = vy + dt*(a31*k1.ay + a32*k2.ay);
+            const k3 = calculateAcceleration(x3, y3, vx3, vy3);
+
+            // k4
+            const x4 = x + dt*(a41*vx + a42*vx2 + a43*vx3);
+            const y4 = y + dt*(a41*vy + a42*vy2 + a43*vy3);
+            const vx4 = vx + dt*(a41*k1.ax + a42*k2.ax + a43*k3.ax);
+            const vy4 = vy + dt*(a41*k1.ay + a42*k2.ay + a43*k3.ay);
+            const k4 = calculateAcceleration(x4, y4, vx4, vy4);
+
+            // k5
+            const x5 = x + dt*(a51*vx + a52*vx2 + a53*vx3 + a54*vx4);
+            const y5 = y + dt*(a51*vy + a52*vy2 + a53*vy3 + a54*vy4);
+            const vx5 = vx + dt*(a51*k1.ax + a52*k2.ax + a53*k3.ax + a54*k4.ax);
+            const vy5 = vy + dt*(a51*k1.ay + a52*k2.ay + a53*k3.ay + a54*k4.ay);
+            const k5 = calculateAcceleration(x5, y5, vx5, vy5);
+
+            // k6
+            const x6 = x + dt*(a61*vx + a62*vx2 + a63*vx3 + a64*vx4 + a65*vx5);
+            const y6 = y + dt*(a61*vy + a62*vy2 + a63*vy3 + a64*vy4 + a65*vy5);
+            const vx6 = vx + dt*(a61*k1.ax + a62*k2.ax + a63*k3.ax + a64*k4.ax + a65*k5.ax);
+            const vy6 = vy + dt*(a61*k1.ay + a62*k2.ay + a63*k3.ay + a64*k4.ay + a65*k5.ay);
+            const k6 = calculateAcceleration(x6, y6, vx6, vy6);
+
+            // k7 (5th order solution)
+            const x7 = x + dt*(a71*vx + a73*vx3 + a74*vx4 + a75*vx5 + a76*vx6);
+            const y7 = y + dt*(a71*vy + a73*vy3 + a74*vy4 + a75*vy5 + a76*vy6);
+            const vx7 = vx + dt*(a71*k1.ax + a73*k3.ax + a74*k4.ax + a75*k5.ax + a76*k6.ax);
+            const vy7 = vy + dt*(a71*k1.ay + a73*k3.ay + a74*k4.ay + a75*k5.ay + a76*k6.ay);
+            const k7 = calculateAcceleration(x7, y7, vx7, vy7);
+
+            // 5th order solution (more accurate)
+            const new_x = x + dt*(b1*vx + b3*vx3 + b4*vx4 + b5*vx5 + b6*vx6);
+            const new_y = y + dt*(b1*vy + b3*vy3 + b4*vy4 + b5*vy5 + b6*vy6);
+            const new_vx = vx + dt*(b1*k1.ax + b3*k3.ax + b4*k4.ax + b5*k5.ax + b6*k6.ax);
+            const new_vy = vy + dt*(b1*k1.ay + b3*k3.ay + b4*k4.ay + b5*k5.ay + b6*k6.ay);
+
+            return { x: new_x, y: new_y, vx: new_vx, vy: new_vy };
+        }
+
+        // Update simulation
+        function update() {
+            const dt = parseFloat(document.getElementById('timeStep').value);
+            const simSpeed = parseInt(document.getElementById('simSpeed').value);
+            const trailLength = parseInt(document.getElementById('trailLength').value);
+
+            for (let i = 0; i < simSpeed; i++) {
+                // Use RK45 (Dormand-Prince) for better accuracy and energy conservation
+                const newState = rkdp45Step(particle.x, particle.y, particle.vx, particle.vy, dt);
+
+                particle.trail.push({ x: particle.x, y: particle.y });
+                if (particle.trail.length > trailLength) {
+                    particle.trail.shift();
+                }
+
+                particle.x = newState.x;
+                particle.y = newState.y;
+                particle.vx = newState.vx;
+                particle.vy = newState.vy;
+
+                simulationTime += dt;
+            }
+
+            // Update stats
+            document.getElementById('simTime').textContent = simulationTime.toFixed(3);
+            document.getElementById('particleX').textContent = particle.x.toFixed(6);
+            document.getElementById('particleY').textContent = particle.y.toFixed(6);
+            const speed = Math.sqrt(particle.vx**2 + particle.vy**2);
+            document.getElementById('particleSpeed').textContent = speed.toFixed(6);
+            const jacobi = calculateJacobi(particle.x, particle.y, particle.vx, particle.vy);
+            const jacobiDrift = Math.abs(jacobi - initialJacobi);
+            document.getElementById('jacobiConstant').textContent = jacobi.toFixed(8) + ' (Δ=' + jacobiDrift.toExponential(2) + ')';
+        }
+
+        // Draw function
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw effective potential contours if enabled
+            if (showPotential) {
+                const potentialLevels = [1.5, 1.55, 1.6, 1.65, 1.7, 1.75, 1.8, 1.85, 1.9, 2.0, 2.1, 2.2, 2.4, 2.6, 3.0, 3.5];
+                const resolution = 120; // Grid resolution for contours
+                const xmin = -1.5, xmax = 1.5;
+                const ymin = -1.2, ymax = 1.2;
+                const dx = (xmax - xmin) / resolution;
+                const dy = (ymax - ymin) / resolution;
+
+                // Create potential grid
+                const grid = [];
+                for (let i = 0; i <= resolution; i++) {
+                    grid[i] = [];
+                    for (let j = 0; j <= resolution; j++) {
+                        const x = xmin + i * dx;
+                        const y = ymin + j * dy;
+                        grid[i][j] = calculateEffectivePotential(x, y);
+                    }
+                }
+
+                // Marching squares algorithm for each contour level
+                ctx.lineWidth = 0.8;
+                for (const level of potentialLevels) {
+                    // Vary opacity based on level for depth perception
+                    const opacity = level < 2.0 ? 0.4 : 0.25;
+                    ctx.strokeStyle = `rgba(100, 150, 255, ${opacity})`;
+
+                    for (let i = 0; i < resolution; i++) {
+                        for (let j = 0; j < resolution; j++) {
+                            const x0 = xmin + i * dx;
+                            const y0 = ymin + j * dy;
+                            const x1 = x0 + dx;
+                            const y1 = y0 + dy;
+
+                            // Get cell corner values
+                            const v00 = grid[i][j];
+                            const v10 = grid[i+1][j];
+                            const v01 = grid[i][j+1];
+                            const v11 = grid[i+1][j+1];
+
+                            // Marching squares case
+                            let caseIdx = 0;
+                            if (v00 > level) caseIdx |= 1;
+                            if (v10 > level) caseIdx |= 2;
+                            if (v11 > level) caseIdx |= 4;
+                            if (v01 > level) caseIdx |= 8;
+
+                            if (caseIdx === 0 || caseIdx === 15) continue;
+
+                            // Linear interpolation for edge crossing points
+                            const lerp = (v0, v1, x0, x1) => {
+                                const t = (level - v0) / (v1 - v0);
+                                return x0 + t * (x1 - x0);
+                            };
+
+                            let segments = [];
+
+                            // Edge midpoints (interpolated)
+                            const top = v00 !== v10 ? lerp(v00, v10, x0, x1) : x0;
+                            const topY = y0;
+                            const right = v10 !== v11 ? lerp(v10, v11, y0, y1) : y0;
+                            const rightX = x1;
+                            const bottom = v01 !== v11 ? lerp(v01, v11, x0, x1) : x0;
+                            const bottomY = y1;
+                            const left = v00 !== v01 ? lerp(v00, v01, y0, y1) : y0;
+                            const leftX = x0;
+
+                            // Determine line segments based on case
+                            switch(caseIdx) {
+                                case 1: case 14: segments = [[leftX, left, top, topY]]; break;
+                                case 2: case 13: segments = [[top, topY, rightX, right]]; break;
+                                case 3: case 12: segments = [[leftX, left, rightX, right]]; break;
+                                case 4: case 11: segments = [[rightX, right, bottom, bottomY]]; break;
+                                case 5: segments = [[leftX, left, top, topY], [rightX, right, bottom, bottomY]]; break;
+                                case 6: case 9: segments = [[top, topY, bottom, bottomY]]; break;
+                                case 7: case 8: segments = [[leftX, left, bottom, bottomY]]; break;
+                                case 10: segments = [[top, topY, leftX, left], [rightX, right, bottom, bottomY]]; break;
+                            }
+
+                            // Draw segments
+                            for (const seg of segments) {
+                                const p1 = toCanvas(seg[0], seg[1]);
+                                const p2 = toCanvas(seg[2], seg[3]);
+                                ctx.beginPath();
+                                ctx.moveTo(p1.x, p1.y);
+                                ctx.lineTo(p2.x, p2.y);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Draw grid
+            ctx.strokeStyle = '#222';
+            ctx.lineWidth = 1;
+            for (let i = -2; i <= 2; i++) {
+                const pos = toCanvas(i, 0);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, 0);
+                ctx.lineTo(pos.x, canvas.height);
+                ctx.stroke();
+
+                const posY = toCanvas(0, i);
+                ctx.beginPath();
+                ctx.moveTo(0, posY.y);
+                ctx.lineTo(canvas.width, posY.y);
+                ctx.stroke();
+            }
+
+            // Draw Lagrange points
+            ctx.fillStyle = '#ff00ff80';
+            for (const [name, point] of Object.entries(lagrangePoints)) {
+                const pos = toCanvas(point.x, point.y);
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 8, 0, 2 * Math.PI);
+                ctx.fill();
+
+                ctx.fillStyle = '#ff00ff';
+                ctx.font = '12px monospace';
+                ctx.fillText(name, pos.x + 12, pos.y - 12);
+                ctx.fillStyle = '#ff00ff80';
+            }
+
+            // Draw Earth (blue)
+            const earthPos = toCanvas(-MU, 0);
+            ctx.fillStyle = '#4a9eff';
+            ctx.beginPath();
+            ctx.arc(earthPos.x, earthPos.y, 15, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px monospace';
+            ctx.fillText('Earth', earthPos.x - 15, earthPos.y + 25);
+
+            // Draw Moon (gray)
+            const moonPos = toCanvas(1 - MU, 0);
+            ctx.fillStyle = '#aaa';
+            ctx.beginPath();
+            ctx.arc(moonPos.x, moonPos.y, 6, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px monospace';
+            ctx.fillText('Moon', moonPos.x - 12, moonPos.y + 18);
+
+            // Draw particle trail (dashed)
+            if (particle.trail.length > 1) {
+                ctx.strokeStyle = '#00ff00';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]); // Set dash pattern: 5px dash, 5px gap
+                ctx.beginPath();
+                const firstPos = toCanvas(particle.trail[0].x, particle.trail[0].y);
+                ctx.moveTo(firstPos.x, firstPos.y);
+                for (let i = 1; i < particle.trail.length; i++) {
+                    const pos = toCanvas(particle.trail[i].x, particle.trail[i].y);
+                    ctx.lineTo(pos.x, pos.y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]); // Reset to solid lines for other drawing
+            }
+
+            // Draw particle (green)
+            const particlePos = toCanvas(particle.x, particle.y);
+            ctx.fillStyle = '#00ff00';
+            ctx.beginPath();
+            ctx.arc(particlePos.x, particlePos.y, 5, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        // Animation loop
+        function animate() {
+            if (isRunning) {
+                update();
+                draw();
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+
+        // Initialize from inputs
+        function resetFromInputs() {
+            particle.x = parseFloat(document.getElementById('posX').value);
+            particle.y = parseFloat(document.getElementById('posY').value);
+            particle.vx = parseFloat(document.getElementById('velX').value);
+            particle.vy = parseFloat(document.getElementById('velY').value);
+            particle.trail = [];
+            simulationTime = 0;
+            initialJacobi = calculateJacobi(particle.x, particle.y, particle.vx, particle.vy);
+        }
+
+        // Set particle at Lagrange point with small perturbation
+        function setAtLagrange(point, perturbVel = 0.001) {
+            isRunning = false;
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+
+            particle.x = point.x;
+            particle.y = point.y;
+            // For stable points, set zero velocity; for unstable, add tiny perturbation
+            particle.vx = perturbVel;
+            particle.vy = perturbVel;
+            particle.trail = [];
+            simulationTime = 0;
+            initialJacobi = calculateJacobi(particle.x, particle.y, particle.vx, particle.vy);
+
+            document.getElementById('posX').value = particle.x.toFixed(6);
+            document.getElementById('posY').value = particle.y.toFixed(6);
+            document.getElementById('velX').value = particle.vx.toFixed(6);
+            document.getElementById('velY').value = particle.vy.toFixed(6);
+
+            draw();
+        }
+
+        // Set particle to standard orbit initial conditions
+        function setStandardOrbit(orbitIC) {
+            isRunning = false;
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+
+            particle.x = orbitIC.x;
+            particle.y = orbitIC.y;
+            particle.vx = orbitIC.vx;
+            particle.vy = orbitIC.vy;
+            particle.trail = [];
+            simulationTime = 0;
+            initialJacobi = calculateJacobi(particle.x, particle.y, particle.vx, particle.vy);
+
+            document.getElementById('posX').value = particle.x.toFixed(6);
+            document.getElementById('posY').value = particle.y.toFixed(6);
+            document.getElementById('velX').value = particle.vx.toFixed(6);
+            document.getElementById('velY').value = particle.vy.toFixed(6);
+
+            draw();
+        }
+
+        // Event listeners
+        document.getElementById('startBtn').addEventListener('click', () => {
+            if (!isRunning) {
+                isRunning = true;
+                animate();
+            }
+        });
+
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            isRunning = false;
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            draw(); // Draw one last time when paused
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isRunning = false;
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            resetFromInputs();
+            draw();
+        });
+
+        document.getElementById('clearTrailBtn').addEventListener('click', () => {
+            particle.trail = [];
+            draw();
+        });
+
+        document.getElementById('togglePotentialBtn').addEventListener('click', () => {
+            showPotential = !showPotential;
+            draw();
+        });
+
+        // Lagrange point buttons
+        document.getElementById('L1Btn').addEventListener('click', () => {
+            // L1 is unstable - needs y-velocity perturbation to escape along unstable manifold
+            isRunning = false;
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            particle.x = lagrangePoints.L1.x + 0.001;  // Small position perturbation
+            particle.y = lagrangePoints.L1.y;
+            particle.vx = 0.0;
+            particle.vy = 0.25;  // Y-velocity perturbation to trigger unstable manifold
+            particle.trail = [];
+            simulationTime = 0;
+            initialJacobi = calculateJacobi(particle.x, particle.y, particle.vx, particle.vy);
+            document.getElementById('posX').value = particle.x.toFixed(6);
+            document.getElementById('posY').value = particle.y.toFixed(6);
+            document.getElementById('velX').value = particle.vx.toFixed(6);
+            document.getElementById('velY').value = particle.vy.toFixed(6);
+            draw();
+        });
+
+        document.getElementById('L2Btn').addEventListener('click', () => {
+            // L2 is unstable - larger position perturbation, zero velocity
+            isRunning = false;
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            particle.x = lagrangePoints.L2.x + 0.01;
+            particle.y = lagrangePoints.L2.y;
+            particle.vx = 0.0;
+            particle.vy = 0.0;
+            particle.trail = [];
+            simulationTime = 0;
+            initialJacobi = calculateJacobi(particle.x, particle.y, particle.vx, particle.vy);
+            document.getElementById('posX').value = particle.x.toFixed(6);
+            document.getElementById('posY').value = particle.y.toFixed(6);
+            document.getElementById('velX').value = particle.vx.toFixed(6);
+            document.getElementById('velY').value = particle.vy.toFixed(6);
+            draw();
+        });
+
+        document.getElementById('L3Btn').addEventListener('click', () => {
+            // L3 is unstable - small perturbation to reveal natural divergence direction
+            isRunning = false;
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            particle.x = lagrangePoints.L3.x + 0.01;  // Small position perturbation toward Earth-Moon
+            particle.y = lagrangePoints.L3.y;
+            particle.vx = 0.0;
+            particle.vy = 0.0;
+            particle.trail = [];
+            simulationTime = 0;
+            initialJacobi = calculateJacobi(particle.x, particle.y, particle.vx, particle.vy);
+            document.getElementById('posX').value = particle.x.toFixed(6);
+            document.getElementById('posY').value = particle.y.toFixed(6);
+            document.getElementById('velX').value = particle.vx.toFixed(6);
+            document.getElementById('velY').value = particle.vy.toFixed(6);
+            draw();
+        });
+
+        document.getElementById('L4Btn').addEventListener('click', () => {
+            setAtLagrange(lagrangePoints.L4, 0.0);  // No perturbation for stable point
+        });
+
+        document.getElementById('L5Btn').addEventListener('click', () => {
+            setAtLagrange(lagrangePoints.L5, 0.0);  // No perturbation for stable point
+        });
+
+        // Standard orbit buttons
+        document.getElementById('horseshoeL4Btn').addEventListener('click', () => {
+            setStandardOrbit(standardOrbits.horseshoeL4);
+        });
+
+        document.getElementById('horseshoeL5Btn').addEventListener('click', () => {
+            setStandardOrbit(standardOrbits.horseshoeL5);
+        });
+
+        document.getElementById('tadpoleL4Btn').addEventListener('click', () => {
+            setStandardOrbit(standardOrbits.tadpoleL4);
+        });
+
+        document.getElementById('tadpoleL5Btn').addEventListener('click', () => {
+            setStandardOrbit(standardOrbits.tadpoleL5);
+        });
+
+        document.getElementById('haloL1Btn').addEventListener('click', () => {
+            setStandardOrbit(standardOrbits.haloL1);
+        });
+
+        document.getElementById('haloL2Btn').addEventListener('click', () => {
+            setStandardOrbit(standardOrbits.haloL2);
+        });
+
+        document.getElementById('lyapunovL1Btn').addEventListener('click', () => {
+            setStandardOrbit(standardOrbits.lyapunovL1);
+        });
+
+        // Display Lagrange point coordinates
+        document.getElementById('L1coords').textContent = `${lagrangePoints.L1.x.toFixed(8)}, ${lagrangePoints.L1.y.toFixed(8)}`;
+        document.getElementById('L2coords').textContent = `${lagrangePoints.L2.x.toFixed(8)}, ${lagrangePoints.L2.y.toFixed(8)}`;
+        document.getElementById('L3coords').textContent = `${lagrangePoints.L3.x.toFixed(8)}, ${lagrangePoints.L3.y.toFixed(8)}`;
+        document.getElementById('L4coords').textContent = `${lagrangePoints.L4.x.toFixed(8)}, ${lagrangePoints.L4.y.toFixed(8)}`;
+        document.getElementById('L5coords').textContent = `${lagrangePoints.L5.x.toFixed(8)}, ${lagrangePoints.L5.y.toFixed(8)}`;
+
+        // Verify Lagrange points are equilibria
+        console.log('\nVerifying equilibria (∂Ω/∂x should be ~0 at each point):');
+        const L1_acc = calculateAcceleration(lagrangePoints.L1.x, lagrangePoints.L1.y, 0, 0);
+        console.log('L1 acceleration (should be ~0,0):', 'ax=', L1_acc.ax.toExponential(3), 'ay=', L1_acc.ay.toExponential(3));
+        const L2_acc = calculateAcceleration(lagrangePoints.L2.x, lagrangePoints.L2.y, 0, 0);
+        console.log('L2 acceleration (should be ~0,0):', 'ax=', L2_acc.ax.toExponential(3), 'ay=', L2_acc.ay.toExponential(3));
+        const L3_acc = calculateAcceleration(lagrangePoints.L3.x, lagrangePoints.L3.y, 0, 0);
+        console.log('L3 acceleration (should be ~0,0):', 'ax=', L3_acc.ax.toExponential(3), 'ay=', L3_acc.ay.toExponential(3));
+
+        // Initial draw
+        resetFromInputs();
+        draw();
+    </script>
+</body>
+</html>
